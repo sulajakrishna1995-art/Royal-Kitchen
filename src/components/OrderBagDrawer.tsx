@@ -1,7 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { Check, Copy, MessageCircle, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import type { MenuItem, MenuVariant } from '../data/menu';
-import { KITCHEN_DISPLAY_PHONE, buildWhatsAppUrl } from '../data/kitchenConfig';
+import {
+  KITCHEN_DISPLAY_PHONE,
+  PACKING_CHARGE,
+  buildWhatsAppUrl,
+} from '../data/kitchenConfig';
 import { PaymentQrCard } from './PaymentQrCard';
 
 export interface CartItem {
@@ -28,7 +32,9 @@ interface ConfirmedOrder {
   address: string;
   notes: string;
   lines: { label: string; quantity: number; lineTotal: number }[];
-  subtotal: number;
+  itemsSubtotal: number;
+  packingCharge: number;
+  total: number;
 }
 
 export function OrderBagDrawer({
@@ -50,10 +56,13 @@ export function OrderBagDrawer({
 
   if (!isOpen) return null;
 
-  const subtotal = items.reduce((sum, entry) => {
+  const itemsSubtotal = items.reduce((sum, entry) => {
     const unitPrice = entry.variant ? entry.variant.price : entry.item.price;
     return sum + unitPrice * entry.quantity;
   }, 0);
+
+  const packingCharge = items.length > 0 ? PACKING_CHARGE : 0;
+  const grandTotal = itemsSubtotal + packingCharge;
 
   const totalCount = items.reduce((sum, entry) => sum + entry.quantity, 0);
 
@@ -97,7 +106,9 @@ export function OrderBagDrawer({
           lineTotal: unitPrice * entry.quantity,
         };
       }),
-      subtotal,
+      itemsSubtotal,
+      packingCharge,
+      total: grandTotal,
     };
 
     setConfirmedOrder(summary);
@@ -114,7 +125,12 @@ export function OrderBagDrawer({
       '',
       ...order.lines.map((l) => `${l.quantity}x ${l.label} — ₹${l.lineTotal}`),
       '',
-      `Total Payable: ₹${order.subtotal}`,
+      `Item Subtotal: ₹${order.itemsSubtotal}`,
+      `Packing Charges: ₹${order.packingCharge}`,
+      `Delivery Charge: ${
+        order.fulfillment === 'delivery' ? 'Excluded (Payable separately)' : 'Self Pickup (₹0)'
+      }`,
+      `Total Payable: ₹${order.total}`,
       order.notes ? `Note: ${order.notes}` : '',
     ]
       .filter(Boolean)
@@ -159,7 +175,12 @@ export function OrderBagDrawer({
       'Order Items:',
       ...itemLines,
       '',
-      `Total Payable: ₹${subtotal}`,
+      `Item Subtotal: ₹${itemsSubtotal}`,
+      `Packing Charges: ₹${packingCharge}`,
+      `Delivery Charge: ${
+        fulfillment === 'delivery' ? 'Excluded (Payable separately)' : 'Self Pickup (₹0)'
+      }`,
+      `Total Payable: ₹${grandTotal}`,
       trimmedNotes ? `Instructions: ${trimmedNotes}` : '',
     ]
       .filter((line, idx, arr) => {
@@ -242,9 +263,28 @@ export function OrderBagDrawer({
               </div>
 
               <div className="space-y-1.5 text-sm text-[#5C5048]">
-                <div className="flex justify-between text-base font-semibold text-[#33251D]">
-                  <span>Total Payable (Cash / UPI on Delivery or Pickup)</span>
-                  <span className="tabular-nums">₹{confirmedOrder.subtotal}</span>
+                <div className="flex justify-between">
+                  <span>Item Subtotal</span>
+                  <span className="tabular-nums">₹{confirmedOrder.itemsSubtotal}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Packing Charges</span>
+                  <span className="tabular-nums">₹{confirmedOrder.packingCharge}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Delivery Charge</span>
+                  <span className="font-medium text-[#856F39]">
+                    {confirmedOrder.fulfillment === 'delivery'
+                      ? 'Excluded'
+                      : 'Not Applicable (Pickup)'}
+                  </span>
+                </div>
+                <div className="flex justify-between text-base font-semibold text-[#33251D] pt-2 border-t border-[#EFECE4]">
+                  <span>
+                    Total Payable{' '}
+                    {confirmedOrder.fulfillment === 'delivery' ? '(Excl. Delivery)' : ''}
+                  </span>
+                  <span className="tabular-nums">₹{confirmedOrder.total}</span>
                 </div>
                 <p className="pt-2">
                   <span className="font-medium text-[#33251D]">Customer:</span>{' '}
@@ -266,7 +306,7 @@ export function OrderBagDrawer({
 
               <PaymentQrCard
                 compact
-                amount={confirmedOrder.subtotal}
+                amount={confirmedOrder.total}
                 orderNote={`Order ${confirmedOrder.orderNumber}`}
               />
 
@@ -497,15 +537,28 @@ export function OrderBagDrawer({
                 <div className="pt-2 border-t border-[#EFECE4] space-y-1.5 text-sm">
                   <div className="flex justify-between text-[#5C5048]">
                     <span>Item Subtotal</span>
-                    <span className="tabular-nums">₹{subtotal}</span>
+                    <span className="tabular-nums">₹{itemsSubtotal}</span>
                   </div>
                   <div className="flex justify-between text-[#5C5048]">
-                    <span>Dombivli West {fulfillment === 'delivery' ? 'Delivery' : 'Pickup'}</span>
-                    <span className="font-medium text-[#2E6F40]">Free</span>
+                    <span>Packing Charges</span>
+                    <span className="tabular-nums">₹{packingCharge}</span>
                   </div>
-                  <div className="flex justify-between text-base font-semibold text-[#33251D] pt-1">
-                    <span>Total Payable</span>
-                    <span className="tabular-nums">₹{subtotal}</span>
+                  <div className="flex justify-between text-[#5C5048]">
+                    <span>Delivery Charge</span>
+                    <span className="font-medium text-[#856F39]">
+                      {fulfillment === 'delivery' ? 'Excluded' : 'Self Pickup (₹0)'}
+                    </span>
+                  </div>
+                  {fulfillment === 'delivery' && (
+                    <p className="text-[11px] text-[#7A6D63]">
+                      Delivery charges are excluded and payable separately as per distance/actuals.
+                    </p>
+                  )}
+                  <div className="flex justify-between text-base font-semibold text-[#33251D] pt-1 border-t border-[#EFECE4]">
+                    <span>
+                      Total Payable {fulfillment === 'delivery' ? '(Excl. Delivery)' : ''}
+                    </span>
+                    <span className="tabular-nums">₹{grandTotal}</span>
                   </div>
                 </div>
 
@@ -514,7 +567,7 @@ export function OrderBagDrawer({
                     type="submit"
                     className="w-full min-h-[44px] px-4 py-2.5 text-sm font-semibold text-[#FAF9F6] bg-[#33251D] rounded-lg hover:bg-[#4A362B] active:scale-[0.99] transition-all"
                   >
-                    Confirm Order · ₹{subtotal}
+                    Confirm Order · ₹{grandTotal}
                   </button>
                   <a
                     href={buildWhatsAppCheckoutUrl()}
@@ -528,7 +581,7 @@ export function OrderBagDrawer({
                 </div>
               </form>
 
-              <PaymentQrCard compact amount={subtotal} orderNote="Royal Kitchen Order" />
+              <PaymentQrCard compact amount={grandTotal} orderNote="Royal Kitchen Order" />
             </div>
           )}
         </div>

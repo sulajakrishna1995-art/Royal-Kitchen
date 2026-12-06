@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Crown,
   MapPin,
@@ -17,10 +17,15 @@ import {
   type MenuItem,
   type MenuVariant,
 } from './data/menu';
-import { KITCHEN_DISPLAY_PHONE, buildWhatsAppUrl } from './data/kitchenConfig';
+import {
+  KITCHEN_DISPLAY_PHONE,
+  PACKING_CHARGE,
+  buildWhatsAppUrl,
+} from './data/kitchenConfig';
 import { MenuItemCard } from './components/MenuItemCard';
 import { OrderBagDrawer, type CartItem } from './components/OrderBagDrawer';
 import { PaymentQrCard } from './components/PaymentQrCard';
+import { KitchenGeofenceMap } from './components/KitchenGeofenceMap';
 
 const LOGO_SRC = '/assets/aistudio/Royal_Kitchen.jpg_3877acf3.webp';
 
@@ -49,6 +54,13 @@ export default function App() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isBagOpen, setIsBagOpen] = useState(false);
   const [logoFailed, setLogoFailed] = useState(false);
+  const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
+
+  useEffect(() => {
+    const handleQuotaExceeded = () => setMapsQuotaExceeded(true);
+    window.addEventListener('gmp-quota-exceeded', handleQuotaExceeded);
+    return () => window.removeEventListener('gmp-quota-exceeded', handleQuotaExceeded);
+  }, []);
 
   const getItemKey = (itemId: string, variantId?: string) =>
     variantId ? `${itemId}__${variantId}` : itemId;
@@ -101,6 +113,7 @@ export default function App() {
     const price = entry.variant ? entry.variant.price : entry.item.price;
     return sum + price * entry.quantity;
   }, 0);
+  const totalBagPayable = totalBagCount > 0 ? totalBagSubtotal + PACKING_CHARGE : 0;
 
   const filteredSections = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -146,6 +159,22 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF9F6] text-[#33251D]">
+      {mapsQuotaExceeded && (
+        <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
+          <span>
+            Google Maps Platform quota reached. If you are the app owner, visit{' '}
+            <a
+              href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline font-semibold text-amber-950 hover:text-amber-800"
+            >
+              maps developer site
+            </a>{' '}
+            for instructions to update your account.
+          </span>
+        </div>
+      )}
       {/* Strict 3-Zone Top Bar */}
       <header className="sticky top-0 z-40 bg-[#FAF9F6]/95 backdrop-blur-sm border-b border-[#E6E1D6]">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-8">
@@ -200,7 +229,7 @@ export default function App() {
             <ShoppingBag className="w-4 h-4" aria-hidden="true" />
             <span>
               Order Bag
-              {totalBagCount > 0 ? ` (${totalBagCount} · ₹${totalBagSubtotal})` : ''}
+              {totalBagCount > 0 ? ` (${totalBagCount} · ₹${totalBagPayable})` : ''}
             </span>
           </button>
         </div>
@@ -528,32 +557,36 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="lg:col-span-6 bg-[#FAF9F6] border border-[#E6E1D6] rounded-xl p-6 sm:p-8">
-                <h3 className="font-display text-xl font-semibold text-[#33251D]">
-                  Quick Menu Directory
-                </h3>
-                <p className="mt-1 text-sm text-[#665B54]">
-                  Jump directly to any section of the Royal Kitchen menu.
-                </p>
-                <div className="mt-5 grid grid-cols-2 gap-3">
-                  {MENU_CATEGORIES.filter((cat) =>
-                    MENU_ITEMS.some((i) => i.category === cat.id)
-                  ).map((cat) => (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => jumpToCategory(cat.id)}
-                      className="text-left px-3.5 py-2.5 bg-white border border-[#E6E1D6] rounded-lg hover:border-[#8C7742] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8C7742]"
-                    >
-                      <span className="block text-sm font-semibold text-[#33251D] truncate">
-                        {cat.title.replace('Recommended for You — ', '')}
-                      </span>
-                      <span className="block text-xs text-[#7A6D63] tabular-nums mt-0.5">
-                        {MENU_ITEMS.filter((i) => i.category === cat.id).length} items
-                      </span>
-                    </button>
-                  ))}
-                </div>
+              <div id="geofence" className="lg:col-span-6">
+                <KitchenGeofenceMap />
+              </div>
+            </div>
+
+            <div className="mt-8 bg-[#FAF9F6] border border-[#E6E1D6] rounded-xl p-6 sm:p-8">
+              <h3 className="font-display text-xl font-semibold text-[#33251D]">
+                Quick Menu Directory
+              </h3>
+              <p className="mt-1 text-sm text-[#665B54]">
+                Jump directly to any section of the Royal Kitchen menu.
+              </p>
+              <div className="mt-5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                {MENU_CATEGORIES.filter((cat) =>
+                  MENU_ITEMS.some((i) => i.category === cat.id)
+                ).map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => jumpToCategory(cat.id)}
+                    className="text-left px-3.5 py-2.5 bg-white border border-[#E6E1D6] rounded-lg hover:border-[#8C7742] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8C7742]"
+                  >
+                    <span className="block text-sm font-semibold text-[#33251D] truncate">
+                      {cat.title.replace('Recommended for You — ', '')}
+                    </span>
+                    <span className="block text-xs text-[#7A6D63] tabular-nums mt-0.5">
+                      {MENU_ITEMS.filter((i) => i.category === cat.id).length} items
+                    </span>
+                  </button>
+                ))}
               </div>
             </div>
           </div>
@@ -603,7 +636,7 @@ export default function App() {
               {totalBagCount} {totalBagCount === 1 ? 'item' : 'items'}
             </span>
             <span aria-hidden="true" className="mx-1.5 text-[#CBBFA6]">·</span>
-            <span className="font-semibold tabular-nums">₹{totalBagSubtotal}</span>
+            <span className="font-semibold tabular-nums">₹{totalBagPayable}</span>
           </div>
           <button
             type="button"
