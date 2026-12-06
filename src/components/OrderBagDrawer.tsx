@@ -1,9 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Check, Copy, MessageCircle, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import type { MenuItem, MenuVariant } from '../data/menu';
-
-// Kitchen WhatsApp number (country code + 10-digit Indian mobile number, no '+' or spaces)
-const KITCHEN_WHATSAPP_NUMBER = '918450959864';
+import { KITCHEN_DISPLAY_PHONE, buildWhatsAppUrl } from '../data/kitchenConfig';
+import { PaymentQrCard } from './PaymentQrCard';
 
 export interface CartItem {
   key: string;
@@ -169,7 +168,7 @@ export function OrderBagDrawer({
       })
       .join('\n');
 
-    return `https://wa.me/${KITCHEN_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+    return buildWhatsAppUrl(message);
   };
 
   const handleNewOrder = () => {
@@ -265,17 +264,21 @@ export function OrderBagDrawer({
                 )}
               </div>
 
+              <PaymentQrCard
+                compact
+                amount={confirmedOrder.subtotal}
+                orderNote={`Order ${confirmedOrder.orderNumber}`}
+              />
+
               <div className="flex flex-col gap-2.5 pt-2">
                 <a
-                  href={`https://wa.me/${KITCHEN_WHATSAPP_NUMBER}?text=${encodeURIComponent(
-                    formatOrderLines(confirmedOrder)
-                  )}`}
+                  href={buildWhatsAppUrl(formatOrderLines(confirmedOrder))}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg bg-[#256D3F] text-white hover:bg-[#1E5933] transition-colors"
                 >
                   <MessageCircle className="w-4 h-4" aria-hidden="true" />
-                  <span>Send Order via WhatsApp</span>
+                  <span>Send Order via WhatsApp ({KITCHEN_DISPLAY_PHONE})</span>
                 </a>
                 <button
                   type="button"
@@ -524,6 +527,8 @@ export function OrderBagDrawer({
                   </a>
                 </div>
               </form>
+
+              <PaymentQrCard compact amount={subtotal} orderNote="Royal Kitchen Order" />
             </div>
           )}
         </div>

@@ -1,5 +1,14 @@
 import { useMemo, useState } from 'react';
-import { Crown, MapPin, Search, ShoppingBag, UtensilsCrossed, X } from 'lucide-react';
+import {
+  Crown,
+  MapPin,
+  MessageCircle,
+  Phone,
+  Search,
+  ShoppingBag,
+  UtensilsCrossed,
+  X,
+} from 'lucide-react';
 import {
   MENU_CATEGORIES,
   MENU_ITEMS,
@@ -8,8 +17,10 @@ import {
   type MenuItem,
   type MenuVariant,
 } from './data/menu';
+import { KITCHEN_DISPLAY_PHONE, buildWhatsAppUrl } from './data/kitchenConfig';
 import { MenuItemCard } from './components/MenuItemCard';
 import { OrderBagDrawer, type CartItem } from './components/OrderBagDrawer';
+import { PaymentQrCard } from './components/PaymentQrCard';
 
 const LOGO_SRC = '/assets/aistudio/Royal_Kitchen.jpg_3877acf3.webp';
 
@@ -241,7 +252,7 @@ export default function App() {
                   Welcome to Royal Kitchen in Dombivli West. From steaming idlis, crisp butter and ghee dosas, and lacy appams with egg maffas to rich 250 g and 500 g curries, biryanis, Mumbai vada pav, and fresh mango shakes—every dish is cooked fresh to order.
                 </p>
 
-                <div className="mt-7 flex flex-wrap items-center justify-center lg:justify-start gap-4">
+                <div className="mt-7 flex flex-wrap items-center justify-center lg:justify-start gap-3.5">
                   <a
                     href="#menu"
                     onClick={() => setActiveCategory('all')}
@@ -249,6 +260,15 @@ export default function App() {
                   >
                     <UtensilsCrossed className="w-4 h-4" aria-hidden="true" />
                     <span>Browse Complete Menu</span>
+                  </a>
+                  <a
+                    href={buildWhatsAppUrl('Hi Royal Kitchen, I would like to place an order.')}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 text-sm font-semibold text-white bg-[#256D3F] rounded-lg hover:bg-[#1E5933] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8C7742]"
+                  >
+                    <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                    <span>WhatsApp {KITCHEN_DISPLAY_PHONE}</span>
                   </a>
                   <button
                     type="button"
@@ -270,16 +290,24 @@ export default function App() {
                 </p>
               </div>
               <div>
-                <p className="text-xs font-medium text-[#7A6D63]">Complete Menu</p>
-                <p className="mt-1 text-sm font-semibold text-[#33251D] tabular-nums">
-                  {MENU_ITEMS.length} Freshly Prepared Dishes
-                </p>
+                <p className="text-xs font-medium text-[#7A6D63]">WhatsApp &amp; Phone</p>
+                <a
+                  href={buildWhatsAppUrl()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1 inline-block text-sm font-semibold text-[#256D3F] hover:underline tabular-nums"
+                >
+                  {KITCHEN_DISPLAY_PHONE}
+                </a>
               </div>
               <div>
-                <p className="text-xs font-medium text-[#7A6D63]">Curry &amp; Bhaji Sizes</p>
-                <p className="mt-1 text-sm font-semibold text-[#33251D]">
-                  250 g &amp; 500 g Portions
-                </p>
+                <p className="text-xs font-medium text-[#7A6D63]">Payment Accepted</p>
+                <a
+                  href="#payment"
+                  className="mt-1 inline-block text-sm font-semibold text-[#33251D] hover:underline"
+                >
+                  Google Pay / UPI &amp; Cash
+                </a>
               </div>
               <div>
                 <p className="text-xs font-medium text-[#7A6D63]">Kitchen Hours</p>
@@ -467,16 +495,36 @@ export default function App() {
 
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wider text-[#7A6D63]">
-                      Kitchen Timings &amp; Service
+                      WhatsApp &amp; Phone Orders
                     </p>
-                    <p className="mt-1.5 text-sm font-medium text-[#33251D] leading-relaxed">
-                      Open Daily · 7:30 AM – 10:30 PM
-                      <br />
-                      Dine-In · Takeaway · Local Delivery
-                      <br />
-                      Cash &amp; UPI Accepted
-                    </p>
+                    <div className="mt-1.5 space-y-2">
+                      <p className="text-sm font-semibold text-[#33251D] tabular-nums">
+                        {KITCHEN_DISPLAY_PHONE}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <a
+                          href={buildWhatsAppUrl('Hi Royal Kitchen, I would like to place an order.')}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#256D3F] rounded-lg hover:bg-[#1E5933] transition-colors"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>WhatsApp Chat</span>
+                        </a>
+                        <a
+                          href={`tel:${KITCHEN_DISPLAY_PHONE.replace(/\s+/g, '')}`}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#33251D] bg-[#FAF9F6] border border-[#D8CFBE] rounded-lg hover:border-[#8C7742] transition-colors"
+                        >
+                          <Phone className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Call Kitchen</span>
+                        </a>
+                      </div>
+                    </div>
                   </div>
+                </div>
+
+                <div id="payment" className="mt-6">
+                  <PaymentQrCard />
                 </div>
               </div>
 
@@ -518,7 +566,18 @@ export default function App() {
           <p>
             © {new Date().getFullYear()} Royal Kitchen · Dombivli West. All menu prices in INR (₹).
           </p>
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center gap-5">
+            <a
+              href={buildWhatsAppUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-[#256D3F] hover:underline"
+            >
+              WhatsApp: {KITCHEN_DISPLAY_PHONE}
+            </a>
+            <a href="#payment" className="hover:text-[#33251D] transition-colors">
+              Google Pay QR
+            </a>
             <a href="#top" className="hover:text-[#33251D] transition-colors">
               Back to Top
             </a>
