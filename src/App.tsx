@@ -16,16 +16,20 @@ const LOGO_SRC = '/assets/aistudio/Royal_Kitchen.jpg_3877acf3.webp';
 type CategoryFilter = 'all' | MenuCategoryId;
 type DietaryFilter = 'all' | DietaryType;
 
-const CATEGORY_FILTER_TABS: { id: CategoryFilter; label: string }[] = [
-  { id: 'all', label: 'All Menu' },
-  { id: 'south-indian', label: 'South Indian' },
-  { id: 'breads', label: 'Breads' },
-  { id: 'rice', label: 'Rice & Biryani' },
-  { id: 'curry', label: 'Curry & Bhaji' },
-  { id: 'fast-foods', label: 'Fast Foods' },
-  { id: 'beverages', label: 'Beverages' },
-  { id: 'dessert', label: 'Dessert' },
-];
+const CATEGORY_FILTER_TABS: { id: CategoryFilter; label: string }[] = (
+  [
+    { id: 'all', label: 'All Menu' },
+    { id: 'south-indian', label: 'South Indian' },
+    { id: 'breads', label: 'Breads' },
+    { id: 'rice', label: 'Rice & Biryani' },
+    { id: 'curry', label: 'Curry & Bhaji' },
+    { id: 'fast-foods', label: 'Fast Foods' },
+    { id: 'beverages', label: 'Beverages' },
+    { id: 'dessert', label: 'Dessert' },
+  ] as { id: CategoryFilter; label: string }[]
+).filter(
+  (tab) => tab.id === 'all' || MENU_ITEMS.some((item) => item.category === tab.id)
+);
 
 export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -484,7 +488,9 @@ export default function App() {
                   Jump directly to any section of the Royal Kitchen menu.
                 </p>
                 <div className="mt-5 grid grid-cols-2 gap-3">
-                  {MENU_CATEGORIES.map((cat) => (
+                  {MENU_CATEGORIES.filter((cat) =>
+                    MENU_ITEMS.some((i) => i.category === cat.id)
+                  ).map((cat) => (
                     <button
                       key={cat.id}
                       type="button"

@@ -568,14 +568,4 @@ export const MENU_ITEMS: MenuItem[] = [
       { id: 'milk-tea', label: 'Milk Tea', price: 35 },
     ],
   },
-
-  // Dessert
-  {
-    id: 'ds-fruit-salad-ice-cream',
-    name: 'Fruit Salad with Ice Cream',
-    category: 'dessert',
-    dietary: 'veg',
-    price: 100,
-    description: 'Chilled bowl of seasonal diced fruits topped with a scoop of creamy ice cream.',
-  },
 ];

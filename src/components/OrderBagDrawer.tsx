@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { Check, Copy, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
+import { Check, Copy, MessageCircle, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import type { MenuItem, MenuVariant } from '../data/menu';
+
+// Kitchen WhatsApp number (country code + 10-digit Indian mobile number, no '+' or spaces)
+const KITCHEN_WHATSAPP_NUMBER = '918450959864';
 
 export interface CartItem {
   key: string;
@@ -102,22 +105,25 @@ export function OrderBagDrawer({
     onClearCart();
   };
 
-  const handleCopySummary = async () => {
-    if (!confirmedOrder) return;
-    const textLines = [
-      `Royal Kitchen (Dombivli West) — Order ${confirmedOrder.orderNumber}`,
-      `Customer: ${confirmedOrder.customerName} (${confirmedOrder.phone})`,
-      confirmedOrder.fulfillment === 'delivery'
-        ? `Delivery Address: ${confirmedOrder.address}`
+  const formatOrderLines = (order: ConfirmedOrder) =>
+    [
+      `Royal Kitchen (Dombivli West) — Order ${order.orderNumber}`,
+      `Customer: ${order.customerName} (${order.phone})`,
+      order.fulfillment === 'delivery'
+        ? `Delivery Address: ${order.address}`
         : 'Pickup: Royal Kitchen Counter, Dombivli West',
       '',
-      ...confirmedOrder.lines.map((l) => `${l.quantity}x ${l.label} — ₹${l.lineTotal}`),
+      ...order.lines.map((l) => `${l.quantity}x ${l.label} — ₹${l.lineTotal}`),
       '',
-      `Total Payable: ₹${confirmedOrder.subtotal}`,
-      confirmedOrder.notes ? `Note: ${confirmedOrder.notes}` : '',
+      `Total Payable: ₹${order.subtotal}`,
+      order.notes ? `Note: ${order.notes}` : '',
     ]
       .filter(Boolean)
       .join('\n');
+
+  const handleCopySummary = async () => {
+    if (!confirmedOrder) return;
+    const textLines = formatOrderLines(confirmedOrder);
 
     try {
       await navigator.clipboard.writeText(textLines);
@@ -126,6 +132,44 @@ export function OrderBagDrawer({
     } catch {
       setCopied(false);
     }
+  };
+
+  const buildWhatsAppCheckoutUrl = () => {
+    const trimmedName = customerName.trim();
+    const trimmedPhone = phone.trim();
+    const trimmedAddress = address.trim();
+    const trimmedNotes = notes.trim();
+
+    const itemLines = items.map((entry) => {
+      const unitPrice = entry.variant ? entry.variant.price : entry.item.price;
+      const label = entry.variant
+        ? `${entry.item.name} (${entry.variant.label})`
+        : entry.item.name;
+      return `• ${entry.quantity}x ${label} — ₹${unitPrice * entry.quantity}`;
+    });
+
+    const message = [
+      'Royal Kitchen (Dombivli West) — New Order',
+      `Mode: ${fulfillment === 'delivery' ? 'Local Delivery' : 'Self Pickup'}`,
+      trimmedName ? `Name: ${trimmedName}` : '',
+      trimmedPhone ? `Phone: ${trimmedPhone}` : '',
+      fulfillment === 'delivery' && trimmedAddress
+        ? `Address: ${trimmedAddress}`
+        : '',
+      '',
+      'Order Items:',
+      ...itemLines,
+      '',
+      `Total Payable: ₹${subtotal}`,
+      trimmedNotes ? `Instructions: ${trimmedNotes}` : '',
+    ]
+      .filter((line, idx, arr) => {
+        if (line !== '') return true;
+        return idx > 0 && arr[idx - 1] !== '';
+      })
+      .join('\n');
+
+    return `https://wa.me/${KITCHEN_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
   };
 
   const handleNewOrder = () => {
@@ -222,6 +266,17 @@ export function OrderBagDrawer({
               </div>
 
               <div className="flex flex-col gap-2.5 pt-2">
+                <a
+                  href={`https://wa.me/${KITCHEN_WHATSAPP_NUMBER}?text=${encodeURIComponent(
+                    formatOrderLines(confirmedOrder)
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg bg-[#256D3F] text-white hover:bg-[#1E5933] transition-colors"
+                >
+                  <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                  <span>Send Order via WhatsApp</span>
+                </a>
                 <button
                   type="button"
                   onClick={handleCopySummary}
@@ -451,12 +506,23 @@ export function OrderBagDrawer({
                   </div>
                 </div>
 
-                <button
-                  type="submit"
-                  className="w-full min-h-[44px] px-4 py-2.5 text-sm font-semibold text-[#FAF9F6] bg-[#33251D] rounded-lg hover:bg-[#4A362B] active:scale-[0.99] transition-all"
-                >
-                  Confirm Order · ₹{subtotal}
-                </button>
+                <div className="flex flex-col gap-2.5">
+                  <button
+                    type="submit"
+                    className="w-full min-h-[44px] px-4 py-2.5 text-sm font-semibold text-[#FAF9F6] bg-[#33251D] rounded-lg hover:bg-[#4A362B] active:scale-[0.99] transition-all"
+                  >
+                    Confirm Order · ₹{subtotal}
+                  </button>
+                  <a
+                    href={buildWhatsAppCheckoutUrl()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#256D3F] rounded-lg hover:bg-[#1E5933] active:scale-[0.99] transition-all"
+                  >
+                    <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                    <span>Proceed to WhatsApp Checkout</span>
+                  </a>
+                </div>
               </form>
             </div>
           )}
